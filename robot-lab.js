@@ -74,3 +74,55 @@
   new ResizeObserver(draw).observe(canvas);
   draw();
 })();
+
+(() => {
+  const section = document.createElement('section');
+  section.className = 'robot-lab';
+  section.innerHTML = `<div class="lab-intro"><span>INTERACTIVE SENSING</span><h2>LiDAR point cloud</h2><p>Explore a synthetic scan of three objects. Adjust the scan angle and range to filter returns.</p></div>
+  <div class="lab-grid"><canvas aria-label="Three dimensional LiDAR point cloud"></canvas>
+  <div class="lab-controls"><label>View rotation <output></output><input type="range" min="-180" max="180" value="35"></label>
+  <label>Field of view <output></output><input type="range" min="10" max="180" value="120"></label>
+  <label>Range (m) <output></output><input type="range" min="1" max="8" value="6"></label>
+  <p class="lab-position" aria-live="polite"></p><small>Synthetic point returns. Blue intensity represents height.</small></div></div>`;
+  document.querySelector('.robot-lab').after(section);
+  const canvas = section.querySelector('canvas'), context = canvas.getContext('2d');
+  const controls = [...section.querySelectorAll('input')];
+  const points = [];
+  for (const [centerX, centerZ, height] of [[2, 2, 1.5], [-2, 3, 2], [1, 5, 1]]) {
+    for (let column = 0; column < 9; column++) {
+      for (let row = 0; row < 12; row++) {
+        const angle = column / 8 * Math.PI * 2;
+        points.push([centerX + .45 * Math.cos(angle), height * row / 11, centerZ + .45 * Math.sin(angle)]);
+      }
+    }
+  }
+  function draw() {
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio; canvas.height = height * ratio; context.scale(ratio, ratio);
+    context.fillStyle = '#080f1c'; context.fillRect(0, 0, width, height);
+    const [rotation, field, range] = controls.map(control => +control.value);
+    const angle = rotation * Math.PI / 180, scale = Math.min(width / 13, height / 9);
+    function project([x, y, z]) {
+      return [width / 2 + (x * Math.cos(angle) - z * Math.sin(angle)) * scale,
+        height * .65 + ((x * Math.sin(angle) + z * Math.cos(angle)) * .4 - y) * scale];
+    }
+    for (let step = -6; step <= 6; step++) {
+      for (const [start, end] of [[[step, 0, -6], [step, 0, 6]], [[-6, 0, step], [6, 0, step]]]) {
+        context.beginPath(); context.moveTo(...project(start)); context.lineTo(...project(end));
+        context.strokeStyle = '#18304b'; context.lineWidth = 1; context.stroke();
+      }
+    }
+    const visible = points.filter(([x, y, z]) => Math.hypot(x, z) <= range && Math.abs(Math.atan2(x, z) * 180 / Math.PI) <= field / 2);
+    for (const point of visible) {
+      const [left, top] = project(point);
+      context.fillStyle = 'hsl(210 95% ' + (43 + point[1] * 22) + '%)';
+      context.beginPath(); context.arc(left, top, 2, 0, Math.PI * 2); context.fill();
+    }
+    controls.forEach((control, index) => control.previousElementSibling.textContent = control.value + (index === 2 ? ' m' : '°'));
+    section.querySelector('.lab-position').textContent = visible.length + ' / ' + points.length + ' returns visible';
+  }
+  controls.forEach(control => control.addEventListener('input', draw));
+  new ResizeObserver(draw).observe(canvas); draw();
+})();
