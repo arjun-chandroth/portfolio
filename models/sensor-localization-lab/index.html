@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three-sensor localization | Arjun Chandroth</title>
+<style>body{background:#0c1821;color:#edf8ff;max-width:740px;margin:5vh auto;padding:20px;font:17px/1.5 system-ui}small,output,b{color:#7de8c1}canvas{width:100%;background:#112734;border-radius:14px}label{display:block;margin:16px 0}input{display:block;width:100%;accent-color:#7de8c1}output{float:right}button{padding:10px 20px;border:0;border-radius:10px;cursor:pointer}</style>
+<small>ARJUN CHANDROTH / INTERACTIVE MODEL</small><h1>Three-sensor localization</h1><p>Explore the geometry behind a disaster-response prototype with simulated distances to three fixed anchors. Subtracting squared range equations estimates a point. The residual shows inconsistent measurements. This model cannot detect people.</p>
+<canvas width="680" height="320" aria-label="Three-sensor localization diagram"></canvas><br><b aria-live="polite"></b><form><label>Target X (cm) <output></output><input type="range" min="0" max="400" value="130"></label><label>Target Y (cm) <output></output><input type="range" min="0" max="200" value="100"></label><label>First range bias (cm) <output></output><input type="range" min="0" max="35" value="0"></label><button type="reset">Reset</button></form>
+<script>
+function model(a,b,c){
+ const anchors=[[0,0],[400,0],[0,200]]
+ const r=anchors.map(([x,y],i)=>Math.hypot(a-x,b-y)+(i?0:c))
+ const x=(r[0]**2-r[1]**2+160000)/800,y=(r[0]**2-r[2]**2+40000)/400
+ const error=Math.sqrt(anchors.reduce((s,[u,v],i)=>s+(Math.hypot(x-u,y-v)-r[i])**2,0)/3)
+ return {anchors,x,y,status:'Estimate ('+x.toFixed(1)+', '+y.toFixed(1)+') cm / RMS range residual '+error.toFixed(2)+' cm'}
+}
+const ctx=document.querySelector('canvas').getContext('2d'),form=document.querySelector('form')
+function line(x,y,u,v,color='#79e5c0',width=5){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function dot(x,y,r=8,color='#ffba70'){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function update(){
+ const [a,b,c,d]=Array.from(form.querySelectorAll('input'),e=>{e.previousElementSibling.value=e.value;return +e.value})
+ const m=model(a,b,c,d)
+ ctx.clearRect(0,0,680,320)
+ for(let i=0;i<680;i+=40)line(i,0,i,320,'#203945',1)
+ for(let i=0;i<320;i+=40)line(0,i,680,i,'#203945',1)
+ 
+ m.anchors.forEach(([x,y])=>{line(110+x,35+y,110+m.x,35+m.y);dot(110+x,35+y)})
+ dot(110+a,35+b,12,'#fff');dot(110+m.x,35+m.y,6,'#ee6746')
+
+ document.querySelector('b').textContent=m.status
+}
+form.oninput=update;form.onreset=()=>requestAnimationFrame(update);update()
+</script></html>

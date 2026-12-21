@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>17-axis pose studio | Arjun Chandroth</title>
+<style>body{background:#0c1821;color:#edf8ff;max-width:740px;margin:5vh auto;padding:20px;font:17px/1.5 system-ui}small,output,b{color:#7de8c1}canvas{width:100%;background:#112734;border-radius:14px}label{display:block;margin:16px 0}input{display:block;width:100%;accent-color:#7de8c1}output{float:right}button{padding:10px 20px;border:0;border-radius:10px;cursor:pointer}</style>
+<small>ARJUN CHANDROTH / INTERACTIVE MODEL</small><h1>17-axis pose studio</h1><p>Scrub between two synthetic humanoid poses. A cubic smoothstep interpolates 17 joint angles with zero endpoint velocity. The drawing projects the arms and legs in a single plane. Changes in depth are omitted.</p>
+<canvas width="680" height="320" aria-label="17-axis pose studio diagram"></canvas><br><b aria-live="polite"></b><form><label>Motion progress (%) <output></output><input type="range" min="0" max="100" value="65"></label><button type="reset">Reset</button></form>
+<script>
+function model(a){
+ const t=a/100, s=t*t*(3-2*t)
+ const target=[15,65,40,-20,30,10,20,-10,25,-15,5,0,-10,20,-10,5,0]
+ return {q:target.map(x=>x*s),status:'Joint offsets (degrees)  '+target.map(x=>Math.round(x*s)).join(' / ')}
+}
+const ctx=document.querySelector('canvas').getContext('2d'),form=document.querySelector('form')
+function line(x,y,u,v,color='#79e5c0',width=5){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function dot(x,y,r=8,color='#ffba70'){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function update(){
+ const [a,b,c,d]=Array.from(form.querySelectorAll('input'),e=>{e.previousElementSibling.value=e.value;return +e.value})
+ const m=model(a,b,c,d)
+ ctx.clearRect(0,0,680,320)
+ for(let i=0;i<680;i+=40)line(i,0,i,320,'#203945',1)
+ for(let i=0;i<320;i+=40)line(0,i,680,i,'#203945',1)
+ 
+ const q=m.q
+ dot(340,47,23);line(340,70,340,169);line(285,85,395,85);line(305,169,375,169)
+ function limb(x,y,angle,len){const r=angle*Math.PI/180,u=x+len*Math.sin(r),v=y+len*Math.cos(r);line(x,y,u,v);dot(x,y);return [u,v]}
+ for(const k of [-1,1]){
+ let i=k<0?1:4,j=k<0?7:12
+ let p=limb(340+55*k,85,k*q[i],56)
+ dot(...limb(...p,k*(q[i]+q[i+1]),54))
+ p=limb(340+35*k,169,k*q[j],56)
+ dot(...limb(...p,k*(q[j]+q[j+1]),56))
+ }
+
+ document.querySelector('b').textContent=m.status
+}
+form.oninput=update;form.onreset=()=>requestAnimationFrame(update);update()
+</script></html>

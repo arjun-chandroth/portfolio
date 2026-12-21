@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line follower | Arjun Chandroth</title>
+<style>body{background:#0c1821;color:#edf8ff;max-width:740px;margin:5vh auto;padding:20px;font:17px/1.5 system-ui}small,output,b{color:#7de8c1}canvas{width:100%;background:#112734;border-radius:14px}label{display:block;margin:16px 0}input{display:block;width:100%;accent-color:#7de8c1}output{float:right}button{padding:10px 20px;border:0;border-radius:10px;cursor:pointer}</style>
+<small>ARJUN CHANDROTH / INTERACTIVE MODEL</small><h1>Line follower</h1><p>Move a dark stripe across five simulated reflectance sensors. The weighted centroid drives a proportional steering correction. Both wheel commands fall to zero when the stripe disappears.</p>
+<canvas width="680" height="320" aria-label="Line follower diagram"></canvas><br><b aria-live="polite"></b><form><label>Stripe position <output></output><input type="range" min="-160" max="160" value="40"></label><label>Base speed (%) <output></output><input type="range" min="0" max="100" value="55"></label><button type="reset">Reset</button></form>
+<script>
+function model(a,b){
+ const x=[-100,-50,0,50,100], w=x.map(p=>Math.max(0,1-Math.abs(p-a)/50))
+ const sum=w.reduce((u,v)=>u+v),e=sum?w.reduce((u,v,i)=>u+v*x[i],0)/sum:0
+ const motor=p=>sum?Math.min(100,Math.max(0,Math.round(p))):0
+ const l=motor(b+e/2),r=motor(b-e/2)
+ return {x,w,l,r,status:sum?'Left '+l+'% / Right '+r+'%':'Line lost. Stopped.'}
+}
+const ctx=document.querySelector('canvas').getContext('2d'),form=document.querySelector('form')
+function line(x,y,u,v,color='#79e5c0',width=5){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function dot(x,y,r=8,color='#ffba70'){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function update(){
+ const [a,b,c,d]=Array.from(form.querySelectorAll('input'),e=>{e.previousElementSibling.value=e.value;return +e.value})
+ const m=model(a,b,c,d)
+ ctx.clearRect(0,0,680,320)
+ for(let i=0;i<680;i+=40)line(i,0,i,320,'#203945',1)
+ for(let i=0;i<320;i+=40)line(0,i,680,i,'#203945',1)
+ 
+ line(340+a*1.6,0,340+a*1.6,320,'#04080b',48)
+ m.x.forEach((p,i)=>dot(340+p*1.6,120,18,m.w[i]?'#ffba70':'#68808a'))
+ line(225,280,225,280-m.l,'#79e5c0',32);line(455,280,455,280-m.r,'#79e5c0',32)
+
+ document.querySelector('b').textContent=m.status
+}
+form.oninput=update;form.onreset=()=>requestAnimationFrame(update);update()
+</script></html>

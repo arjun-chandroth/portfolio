@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obstacle avoidance | Arjun Chandroth</title>
+<style>body{background:#0c1821;color:#edf8ff;max-width:740px;margin:5vh auto;padding:20px;font:17px/1.5 system-ui}small,output,b{color:#7de8c1}canvas{width:100%;background:#112734;border-radius:14px}label{display:block;margin:16px 0}input{display:block;width:100%;accent-color:#7de8c1}output{float:right}button{padding:10px 20px;border:0;border-radius:10px;cursor:pointer}</style>
+<small>ARJUN CHANDROTH / INTERACTIVE MODEL</small><h1>Obstacle avoidance</h1><p>Compare three virtual range readings. A blocked forward path triggers a turn toward greater clearance. A tie or a missing reading stops motion. This simplified decision rule ignores inertia.</p>
+<canvas width="680" height="320" aria-label="Obstacle avoidance diagram"></canvas><br><b aria-live="polite"></b><form><label>Left (cm) <output></output><input type="range" min="0" max="150" value="110"></label><label>Forward (cm) <output></output><input type="range" min="0" max="150" value="28"></label><label>Right (cm) <output></output><input type="range" min="0" max="150" value="55"></label><button type="reset">Reset</button></form>
+<script>
+function model(a,b,c){
+ let status='Stop'
+ if(Math.min(a,b,c)>0){
+ if(b>40)status='Forward'
+ else if(a>40&&a>c)status='Left'
+ else if(c>40&&c>a)status='Right'
+ }
+ return {status}
+}
+const ctx=document.querySelector('canvas').getContext('2d'),form=document.querySelector('form')
+function line(x,y,u,v,color='#79e5c0',width=5){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function dot(x,y,r=8,color='#ffba70'){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function update(){
+ const [a,b,c,d]=Array.from(form.querySelectorAll('input'),e=>{e.previousElementSibling.value=e.value;return +e.value})
+ const m=model(a,b,c,d)
+ ctx.clearRect(0,0,680,320)
+ for(let i=0;i<680;i+=40)line(i,0,i,320,'#203945',1)
+ for(let i=0;i<320;i+=40)line(0,i,680,i,'#203945',1)
+ 
+ ;[a,b,c].forEach((r,i)=>{let x=340+(i-1)*r*1.5,y=275-r*(i===1?1.6:.85);line(340,275,x,y,m.status===['Left','Forward','Right'][i]?'#79e5c0':'#637681');dot(x,y)})
+ dot(340,275,20)
+
+ document.querySelector('b').textContent=m.status
+}
+form.oninput=update;form.onreset=()=>requestAnimationFrame(update);update()
+</script></html>
