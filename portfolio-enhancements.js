@@ -28,6 +28,45 @@
     requestAnimationFrame(() => lab.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
   launch.addEventListener('click', event => { event.preventDefault(); openLab('arm'); });
+  let scrollQueued = false;
+  function sendCameraProgress() {
+    scrollQueued = false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const bounds = lab.getBoundingClientRect();
+    if (bounds.bottom < 0 || bounds.top > innerHeight) return;
+    const progress = Math.max(0, Math.min(1, (innerHeight * .65 - bounds.top) / (bounds.height + innerHeight * .35)));
+    frame.contentWindow?.postMessage({ type: 'portfolio-scroll', progress }, location.origin);
+  }
+  addEventListener('scroll', () => {
+    if (!scrollQueued) { scrollQueued = true; requestAnimationFrame(sendCameraProgress); }
+  }, { passive: true });
+  frame.addEventListener('load', sendCameraProgress);
+  const galleryItems = [];
+  const gallery = document.createElement('dialog');
+  gallery.className = 'project-gallery';
+  gallery.innerHTML = `<div class="gallery-toolbar"><span>PROJECT GALLERY</span><button class="gallery-close" aria-label="Close gallery">✕</button></div>
+    <div class="gallery-image"></div><div class="gallery-info"><div><h2></h2><p></p></div>
+    <div class="gallery-nav"><button class="gallery-prev" aria-label="Previous project">←</button>
+    <button class="gallery-next" aria-label="Next project">→</button></div></div>`;
+  document.body.append(gallery);
+  let galleryIndex = 0;
+  function showGallery(index) {
+    galleryIndex = (index + galleryItems.length) % galleryItems.length;
+    const item = galleryItems[galleryIndex];
+    gallery.querySelector('.gallery-image').replaceChildren(item.visual.cloneNode(true));
+    gallery.querySelector('h2').textContent = item.title;
+    gallery.querySelector('.gallery-info p').textContent = item.description || 'Engineering concept illustration';
+    if (!gallery.open) gallery.showModal();
+  }
+  gallery.querySelector('.gallery-close').onclick = () => gallery.close();
+  gallery.querySelector('.gallery-prev').onclick = () => showGallery(galleryIndex - 1);
+  gallery.querySelector('.gallery-next').onclick = () => showGallery(galleryIndex + 1);
+  gallery.addEventListener('click', event => { if (event.target === gallery) gallery.close(); });
+  gallery.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') showGallery(galleryIndex - 1);
+    if (event.key === 'ArrowRight') showGallery(galleryIndex + 1);
+  });
+  const galleryTitles = new Map();
   function schematic(title) {
     const hash = [...title].reduce((sum, char) => sum + char.charCodeAt(0), 0);
     const count = 3 + hash % 4;
@@ -49,9 +88,13 @@
   document.querySelectorAll('.project-card').forEach(card => {
     const header = card.querySelector('.card-header'), title = card.querySelector('.card-title')?.textContent.trim();
     if (!header || !title) return;
-    const model = /Unified Multi-Robot/i.test(title) ? 'rover' :
+    const model = /Unified Multi-Robot|Obstacle Avoidance|Line Following|Robo Race|Mobile Robot|RC Car/i.test(title) ? 'rover' :
       /17-DOF Humanoid/i.test(title) ? 'humanoid' :
-      /Disaster-Response|Radar-Based/i.test(title) ? 'cloud' : null;
+      /Disaster-Response|Radar-Based|Vision-Based Patrolling/i.test(title) ? 'cloud' :
+      /Quadruped|Hexabot/i.test(title) ? 'quadruped' :
+      /Object Picking|Servo|Mechanical/i.test(title) ? 'mechanism' :
+      /Chatbot|Website|Dashboard/i.test(title) ? 'display' :
+      /Bluetooth|Sensor|Embedded|Microcontroller/i.test(title) ? 'electronics' : null;
     header.querySelector('.card-icon')?.remove();
     header.classList.add('illustrated-header');
     const visual = document.createElement('div');
@@ -64,6 +107,19 @@
       visual.append(image);
     } else visual.innerHTML = schematic(title);
     header.prepend(visual);
+    if (!galleryTitles.has(title)) {
+      galleryTitles.set(title, galleryItems.length);
+      galleryItems.push({ title, visual, description: card.querySelector('.card-desc')?.textContent.trim() });
+    }
+    visual.classList.add('gallery-trigger');
+    visual.setAttribute('role', 'button');
+    visual.tabIndex = 0;
+    visual.setAttribute('aria-label', 'View illustration for ' + title);
+    const openImage = event => { event.stopPropagation(); showGallery(galleryTitles.get(title)); };
+    visual.addEventListener('click', openImage);
+    visual.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openImage(event); }
+    });
     if (model) {
       const button = document.createElement('button');
       button.className = 'project-lab-button';

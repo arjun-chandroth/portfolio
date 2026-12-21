@@ -4,14 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Robotics simulation</title>
-  <script type="module" crossorigin src="./assets/scene-BV5C_RHS.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/scene-Cmb04sjA.css">
+  <script type="module" crossorigin src="./assets/scene-Z1GS0qw_.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/scene-Clqcd3zW.css">
 </head>
 <body class="embedded-lab">
   <div class="viewport">
     <div id="scene"></div>
     <div class="scene-header"><div><i></i> ROBOTICS LAB</div><span>MODEL / 001</span></div>
+    <div class="blueprint-labels" aria-hidden="true">
+      <span>LINK 02 · 1.18 m</span><span>LINK 01 · 1.45 m</span><span>BASE · Ø 2.06 m</span>
+    </div>
     <div class="scene-footer"><span>DRAG TO ORBIT · SCROLL TO ZOOM</span><button id="reset">↺ Reset</button></div>
+  </div>
+  <div class="view-controls">
+    <div class="view-tabs" aria-label="View mode">
+      <button id="solid-view" aria-pressed="true">Studio</button>
+      <button id="exploded-view" aria-pressed="false">Exploded</button>
+      <button id="blueprint-view" aria-pressed="false">Blueprint</button>
+    </div>
+    <label class="explode-control">Assembly separation <input id="explode" type="range" min="0" max="100" value="0"></label>
+    <label class="scroll-control"><input id="scroll-camera" type="checkbox" checked> Scroll camera</label>
   </div>
   <div class="console">
     <div class="joints" id="joints"></div>
